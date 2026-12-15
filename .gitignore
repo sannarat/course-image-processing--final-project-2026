@@ -1,0 +1,24 @@
+# Datasets and heavy archives
+data/
+*.zip
+*.tar.gz
+*.tif
+*.tiff
+
+# Cached features, checkpoints, and temporary outputs
+artifacts/
+*.pth
+*.pt
+*.npz
+*.npy
+*.joblib
+
+# Python & Jupyter
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+venv/
+env/
+.DS_Store
+Thumbs.db
