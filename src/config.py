@@ -52,7 +52,7 @@ MODE_PRESETS = {
         "max_per_class_test": None,
         "val_ratio": 0.15,
         "cnn_epochs": 10,
-        "cnn_batch_size": 128,
+        "cnn_batch_size": 64,
         "ablation_max_per_class": 1500,
         "ablation_cnn_epochs": 5,
         "bootstrap_n": 1000,
@@ -62,7 +62,7 @@ MODE_PRESETS = {
         "max_per_class_test": None,
         "val_ratio": 0.15,
         "cnn_epochs": 8,
-        "cnn_batch_size": 128,
+        "cnn_batch_size": 64,
         "ablation_max_per_class": 1000,
         "ablation_cnn_epochs": 4,
         "bootstrap_n": 1000,
@@ -79,7 +79,8 @@ MODE_PRESETS = {
     },
 }
 
-DEFAULT_MODE = os.environ.get("CW_MODE", "full")
+# Final run target: RTX 4060 Laptop (8 GB VRAM) -> balanced_fast, batch 64
+DEFAULT_MODE = os.environ.get("CW_MODE", "balanced_fast")
 N_JOBS = int(os.environ.get("CW_N_JOBS", "-1"))
 
 REQUIRED_VERSIONS = {

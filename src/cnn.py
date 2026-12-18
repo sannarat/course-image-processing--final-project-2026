@@ -186,10 +186,10 @@ def train_and_evaluate_cnn(
     y_train: np.ndarray,
     val_paths: List[Path],
     y_val: np.ndarray,
-    test_paths: List[Path],
-    y_test: np.ndarray,
+    test_paths: Optional[List[Path]] = None,
+    y_test: Optional[np.ndarray] = None,
     epochs: int = 10,
-    batch_size: int = 128,
+    batch_size: int = 64,
     input_size: int = 224,
     use_augmentation: bool = True,
     pretrained: bool = True,
@@ -200,21 +200,21 @@ def train_and_evaluate_cnn(
     """Full CNN training loop: select best epoch on val macro-F1, evaluate once on test."""
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     if num_workers is None:
-        # Windows multiprocessing inside notebooks works safest with 0 or 4 workers; Linux handles more
-        num_workers = 0 if os.name == "nt" else min(4, os.cpu_count() or 2)
+        # Dataset/transforms live in this importable module, so spawn workers are safe
+        # on Windows too; 0 workers would starve the GPU on TIFF decoding.
+        num_workers = min(4, os.cpu_count() or 2)
 
     train_tf, eval_tf = build_transforms(input_size=input_size, use_augmentation=use_augmentation)
     ds_train = HistologyDataset(train_paths, y_train, transform=train_tf)
     ds_val = HistologyDataset(val_paths, y_val, transform=eval_tf)
-    ds_test = HistologyDataset(test_paths, y_test, transform=eval_tf)
 
     pin = device.type == "cuda"
+    persistent = num_workers > 0
     g = torch.Generator()
     g.manual_seed(seed)
 
-    dl_train = DataLoader(ds_train, batch_size=batch_size, shuffle=True, num_workers=num_workers, pin_memory=pin, generator=g)
-    dl_val = DataLoader(ds_val, batch_size=batch_size, shuffle=False, num_workers=num_workers, pin_memory=pin)
-    dl_test = DataLoader(ds_test, batch_size=batch_size, shuffle=False, num_workers=num_workers, pin_memory=pin)
+    dl_train = DataLoader(ds_train, batch_size=batch_size, shuffle=True, num_workers=num_workers, pin_memory=pin, persistent_workers=persistent, generator=g)
+    dl_val = DataLoader(ds_val, batch_size=batch_size, shuffle=False, num_workers=num_workers, pin_memory=pin, persistent_workers=persistent)
 
     model = create_resnet18(num_classes=len(CLASSES), pretrained=pretrained).to(device)
 
@@ -261,11 +261,23 @@ def train_and_evaluate_cnn(
         checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
         torch.save(best_state, checkpoint_path)
 
-    test_pred, test_proba, infer_time_sec = predict_cnn(model, dl_test, device)
+    # Validation predictions of the best-epoch model: ablations are scored on val,
+    # so they never touch the test set.
+    val_pred, val_proba, val_infer_time_sec = predict_cnn(model, dl_val, device)
+
+    if test_paths is not None and y_test is not None:
+        ds_test = HistologyDataset(test_paths, y_test, transform=eval_tf)
+        dl_test = DataLoader(ds_test, batch_size=batch_size, shuffle=False, num_workers=num_workers, pin_memory=pin)
+        test_pred, test_proba, infer_time_sec = predict_cnn(model, dl_test, device)
+    else:
+        test_pred, test_proba, infer_time_sec = None, None, val_infer_time_sec
 
     return {
         "y_pred": test_pred,
         "y_proba": test_proba,
+        "y_pred_val": val_pred,
+        "y_proba_val": val_proba,
+        "val_infer_time_sec": val_infer_time_sec,
         "history": history,
         "best_epoch": best_epoch,
         "best_val_f1": best_val_f1,

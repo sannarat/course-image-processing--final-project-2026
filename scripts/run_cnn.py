@@ -1,4 +1,4 @@
-"""Standalone runner for Approach 3: PyTorch ResNet18 Transfer Learning (Member 3 - RTX 3090)."""
+"""Standalone runner for Approach 3: PyTorch ResNet18 Transfer Learning (Member 3 - RTX 4060 Laptop)."""
 
 import argparse
 import json

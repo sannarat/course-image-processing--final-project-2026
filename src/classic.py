@@ -8,12 +8,12 @@ Pipeline (no learned feature representations, no neural networks):
    - RAW mode (ablation without post-processing): direct Otsu threshold + connected components.
    - FULL mode (with post-processing): Gaussian smoothing -> Otsu threshold -> morphological
      opening (3x3 ellipse) -> Euclidean distance transform -> local maxima markers ->
-     OpenCV Watershed separation of touching nuclei -> area filtering (min_area tuned on val).
+     OpenCV Watershed separation of touching nuclei -> area filtering (min_area=20 fixed).
 4. Structural gradient analysis: Canny edge density & Sobel structure-tensor anisotropy
    (distinguishes oriented muscle/stroma fibers from isotropic debris/lymphocytes).
 5. Transparent Classical Decision Rule: Regularized Mahalanobis Prototype Classifier
    (computes per-class centroid and diagonal-shrunk covariance strictly on train; shrinkage
-   and morphological min_area are tuned strictly on validation).
+   is tuned strictly on validation; min_area=20 is fixed).
 """
 
 from pathlib import Path
